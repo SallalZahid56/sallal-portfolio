@@ -39,70 +39,64 @@ const allSkills = [
 const row1 = allSkills.slice(0, 9);
 const row2 = allSkills.slice(9);
 
-// Individual skill card
-function SkillCard({ skill }) {
+const CSS = `
+.sk-wrap{--s:76px}
+@media (min-width:768px){.sk-wrap{--s:96px}}
+.sk-row{overflow:hidden;perspective:760px;padding:20px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.sk-track{display:flex;width:max-content;will-change:transform;animation:sk-mq var(--d,40s) linear infinite}
+.sk-row:hover .sk-track{animation-play-state:paused}
+.sk-cell{flex:none;width:var(--s);height:var(--s);margin-right:calc(var(--s) * .3)}
+.sk-cube{position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;animation:sk-spin 14s linear infinite}
+.sk-f{position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--c) 28%,#0d1422),#0d1422);
+  border:1px solid color-mix(in srgb,var(--c) 55%,transparent);
+  box-shadow:inset 0 0 22px color-mix(in srgb,var(--c) 18%,transparent)}
+.sk-f.a{transform:translateZ(calc(var(--s) / 2))}
+.sk-f.b{transform:rotateY(180deg) translateZ(calc(var(--s) / 2))}
+.sk-f.c{transform:rotateY(90deg) translateZ(calc(var(--s) / 2))}
+.sk-f.d{transform:rotateY(-90deg) translateZ(calc(var(--s) / 2))}
+.sk-f.e{transform:rotateX(90deg) translateZ(calc(var(--s) / 2))}
+.sk-f.g{transform:rotateX(-90deg) translateZ(calc(var(--s) / 2))}
+.sk-ic{width:52%;height:52%}
+.sk-ic svg{width:100%;height:100%}
+.sk-name{color:#fff;font-weight:600;white-space:nowrap;font-size:calc(var(--s) * .135)}
+.sk-tag{color:var(--c);font-weight:600;white-space:nowrap;font-size:calc(var(--s) * .11);opacity:.9}
+@keyframes sk-mq{to{transform:translateX(-25%)}}
+@keyframes sk-spin{from{transform:rotateX(-18deg) rotateY(0)}to{transform:rotateX(-18deg) rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){.sk-track,.sk-cube{animation:none}}
+`;
+
+// One 3D cube: logo on two sides, name on two sides, label on top and bottom
+function Cube({ skill, delay }) {
   return (
-    <div
-      className="flex-shrink-0 flex items-center gap-3 px-5 py-3 rounded-2xl
-                 border border-white/8 mx-2 group cursor-default
-                 hover:border-cyan-400/40 hover:shadow-[0_0_20px_rgba(0,212,180,0.1)]
-                 transition-all duration-300"
-      style={{ background: "rgba(13,20,34,0.7)", backdropFilter: "blur(12px)" }}
-    >
-      <div className="w-8 h-8 flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
-        {skill.icon}
-      </div>
-      <span
-        className="font-dm text-[13px] font-medium whitespace-nowrap transition-colors duration-200"
-        style={{ color: "rgba(255,255,255,0.72)" }}
-      >
-        {skill.name}
-      </span>
-      {/* color dot */}
-      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 opacity-60"
-        style={{ background: skill.color }} />
+    <div className="sk-cube" style={{ "--c": skill.color, animationDelay: `${delay}s` }}>
+      <div className="sk-f a"><div className="sk-ic">{skill.icon}</div></div>
+      <div className="sk-f b"><div className="sk-ic">{skill.icon}</div></div>
+      <div className="sk-f c"><span className="sk-name font-dm">{skill.name}</span></div>
+      <div className="sk-f d"><span className="sk-name font-dm">{skill.name}</span></div>
+      <div className="sk-f e"><span className="sk-tag font-dm">{skill.name}</span></div>
+      <div className="sk-f g"><span className="sk-tag font-dm">{skill.name}</span></div>
     </div>
   );
 }
 
-// Marquee row — direction: "left" | "right"
-function MarqueeRow({ skills, direction = "left", speed = 35 }) {
-  // Triple the items so the loop is seamless
-  const items = [...skills, ...skills, ...skills];
-  const animName = direction === "left" ? "marqueeLeft" : "marqueeRight";
-
+// Marquee row of cubes — direction: "left" | "right"
+function MarqueeRow({ skills, direction = "left", speed = 40 }) {
+  const COPIES = 4; // enough copies to fill wide screens without a gap
   return (
-    <div className="relative overflow-hidden w-full">
-      {/* Left fade */}
-      <div className="absolute left-0 top-0 bottom-0 w-24 z-10 pointer-events-none"
-        style={{ background: "linear-gradient(to right, #0a0f1a, transparent)" }} />
-      {/* Right fade */}
-      <div className="absolute right-0 top-0 bottom-0 w-24 z-10 pointer-events-none"
-        style={{ background: "linear-gradient(to left, #0a0f1a, transparent)" }} />
-
+    <div className="sk-row">
       <div
-        className="flex items-center py-2"
-        style={{
-          animation       : `${animName} ${speed}s linear infinite`,
-          width           : "max-content",
-          willChange      : "transform",
-        }}
+        className="sk-track"
+        style={{ "--d": `${speed}s`, animationDirection: direction === "right" ? "reverse" : "normal" }}
       >
-        {items.map((skill, i) => (
-          <SkillCard key={`${skill.name}-${i}`} skill={skill} />
-        ))}
+        {Array.from({ length: COPIES }).flatMap((_, c) =>
+          skills.map((s, i) => (
+            <div className="sk-cell" key={`${c}-${s.name}`}>
+              <Cube skill={s} delay={-(i * 1.7)} />
+            </div>
+          ))
+        )}
       </div>
-
-      <style>{`
-        @keyframes marqueeLeft {
-          0%   { transform: translateX(0); }
-          100% { transform: translateX(calc(-100% / 3)); }
-        }
-        @keyframes marqueeRight {
-          0%   { transform: translateX(calc(-100% / 3)); }
-          100% { transform: translateX(0); }
-        }
-      `}</style>
     </div>
   );
 }
@@ -112,6 +106,7 @@ export default function Skills() {
 
   return (
     <section id="skills" className="relative section-padding overflow-hidden">
+      <style>{CSS}</style>
 
       {/* Ambient glow */}
       <div className="absolute top-[-5%] right-[-5%] w-[500px] h-[500px] rounded-full pointer-events-none select-none"
@@ -141,20 +136,23 @@ export default function Skills() {
           </p>
         </div>
 
-        {/* Marquee rows */}
+        {/* Two rows of spinning cubes, moving in opposite directions */}
         <div
-          className="flex flex-col gap-4"
+          aria-hidden="true"
+          className="sk-wrap flex flex-col gap-2"
           style={{
             opacity   : inView ? 1 : 0,
             transition: "opacity 0.8s ease 0.3s",
           }}
         >
-          {/* Row 1 — scrolls right (→) */}
-          <MarqueeRow skills={row1} direction="right" speed={30} />
-
-          {/* Row 2 — scrolls left (←) */}
-          <MarqueeRow skills={row2} direction="left" speed={28} />
+          <MarqueeRow skills={row1} direction="right" speed={44} />
+          <MarqueeRow skills={row2} direction="left" speed={40} />
         </div>
+
+        {/* Real text for screen readers and search engines */}
+        <ul className="sr-only">
+          {allSkills.map((s) => <li key={s.name}>{s.name}</li>)}
+        </ul>
 
       </div>
     </section>
